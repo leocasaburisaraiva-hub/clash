@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tower Clash - RTS Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .game-container {
+            max-width: 1200px;
+            width: 100%;
+        }
+
+        .menu-screen, .game-over-screen {
+            text-align: center;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 40px;
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .menu-screen h1 {
+            font-size: 3em;
+            margin-bottom: 20px;
+            color: #ffd700;
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+        }
+
+        .menu-screen p {
+            font-size: 1.2em;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+
+        .menu-buttons {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 15px 40px;
+            font-size: 1.2em;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .game-screen {
+            display: none;
+        }
+
+        .game-screen.active {
+            display: block;
+        }
+
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px 25px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+
+        .power-display {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.5em;
+            font-weight: bold;
+        }
+
+        .power-bar {
+            width: 200px;
+            height: 25px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            overflow: hidden;
+            border: 2px solid #ffd700;
+        }
+
+        .power-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ffd700, #ffed4e);
+            transition: width 0.3s;
+        }
+
+        .game-info {
+            display: flex;
+            gap: 20px;
+            font-size: 1.1em;
+        }
+
+        .bridge-status {
+            display: flex;
+            gap: 10px;
+        }
+
+        .bridge-indicator {
+            padding: 5px 15px;
+            border-radius: 8px;
+            font-size: 0.9em;
+            font-weight: bold;
+        }
+
+        .bridge-player {
+            background: #4CAF50;
+        }
+
+        .bridge-enemy {
+            background: #f44336;
+        }
+
+        .bridge-neutral {
+            background: #757575;
+        }
+
+        .game-content {
+            display: flex;
+            gap: 20px;
+        }
+
+        .unit-selector {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            width: 250px;
+        }
+
+        .unit-selector h2 {
+            margin-bottom: 15px;
+            color: #ffd700;
+        }
+
+        .unit-card {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+        }
+
+        .unit-card:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateX(5px);
+        }
+
+        .unit-card.selected {
+            border-color: #ffd700;
+            background: rgba(255, 215, 0, 0.2);
+        }
+
+        .unit-card.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .unit-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .unit-name {
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+
+        .unit-cost {
+            background: #ffd700;
+            color: #000;
+            padding: 2px 8px;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+
+        .unit-stats {
+            font-size: 0.85em;
+            opacity: 0.9;
+        }
+
+        .game-board {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 2px;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 2px;
+            border-radius: 10px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .cell {
+            aspect-ratio: 1;
+            background: #2a2a3e;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.2s;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .cell:hover {
+            background: #3a3a4e;
+        }
+
+        .cell.lake {
+            background: #1e3a5f;
+            cursor: not-allowed;
+        }
+
+        .cell.bridge {
+            background: #8b7355;
+            cursor: pointer;
+        }
+
+        .cell.bridge.player-controlled {
+            background: #4CAF50;
+        }
+
+        .cell.bridge.enemy-controlled {
+            background: #f44336;
+        }
+
+        .tower {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5em;
+            font-weight: bold;
+            position: relative;
+        }
+
+        .tower.player {
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+        }
+
+        .tower.enemy {
+            background: linear-gradient(135deg, #f44336, #da190b);
+        }
+
+        .tower-hp {
+            position: absolute;
+            bottom: 2px;
+            left: 2px;
+            right: 2px;
+            height: 4px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .tower-hp-fill {
+            height: 100%;
+            background: #fff;
+            transition: width 0.3s;
+        }
+
+        .unit {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2em;
+            font-weight: bold;
+            position: relative;
+        }
+
+        .unit.player {
+            background: rgba(76, 175, 80, 0.8);
+            color: white;
+        }
+
+        .unit.enemy {
+            background: rgba(244, 67, 54, 0.8);
+            color: white;
+        }
+
+        .unit-hp {
+            position: absolute;
+            bottom: 2px;
+            left: 2px;
+            right: 2px;
+            height: 3px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .unit-hp-fill {
+            height: 100%;
+            background: #fff;
+            transition: width 0.3s;
+        }
+
+        .instructions {
+            margin-top: 15px;
+            padding: 15px;
+            background: rgba(255, 215, 0, 0.1);
+            border-radius: 10px;
+            border-left: 4px solid #ffd700;
+        }
+
+        .instructions p {
+            margin-bottom: 5px;
+            font-size: 0.9em;
+        }
+
+        @media (max-width: 768px) {
+            .game-content {
+                flex-direction: column;
+            }
+
+            .unit-selector {
+                width: 100%;
+            }
+
+            .game-header {
+                flex-direction: column;
+                gap: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <!-- Menu Screen -->
+        <div id="menuScreen" class="menu-screen">
+            <h1>🏰 TOWER CLASH ⚔️</h1>
+            <p>Destroy all enemy towers to win! Control bridges for bonus power generation.</p>
+            <p>Each minute you earn +10 power. Controlling bridges gives +5 power/min each.</p>
+            <div class="menu-buttons">
+                <button class="btn btn-primary" onclick="startGame('ai')">Play vs AI</button>
+                <button class="btn btn-secondary" onclick="startGame('pvp')">2 Player Mode</button>
+            </div>
+        </div>
+
+        <!-- Game Screen -->
+        <div id="gameScreen" class="game-screen">
+            <div class="game-header">
+                <div class="power-display">
+                    ⚡ <span id="powerAmount">100</span>
+                    <div class="power-bar">
+                        <div class="power-fill" id="powerFill" style="width: 100%"></div>
+                    </div>
+                </div>
+                <div class="game-info">
+                    <div>Mode: <span id="gameMode">-</span></div>
+                    <div class="bridge-status">
+                        <div class="bridge-indicator bridge-neutral" id="upperBridge">Upper: None</div>
+                        <div class="bridge-indicator bridge-neutral" id="lowerBridge">Lower: None</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="game-content">
+                <div class="unit-selector">
+                    <h2>Spawn Units</h2>
+                    <div id="unitCards"></div>
+                    <div class="instructions">
+                        <p><strong>How to Play:</strong></p>
+                        <p>1. Select a unit type</p>
+                        <p>2. Click your tower to spawn</p>
+                        <p>3. Units auto-attack enemies</p>
+                        <p>4. Control bridges for bonus power!</p>
+                    </div>
+                </div>
+
+                <div class="game-board">
+                    <div class="grid" id="gameGrid"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div id="gameOverScreen" class="game-over-screen" style="display: none;">
+            <h1 id="winnerText">Victory!</h1>
+            <p id="winnerMessage"></p>
+            <div class="menu-buttons">
+                <button class="btn btn-primary" onclick="location.reload()">Play Again</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const unitTypes = {
+            witch: { name: '🧙‍♀️ Witch', cost: 30, hp: 60, damage: 15, range: 3, speed: 800, icon: '🧙‍♀️' },
+            soldier: { name: '🪖 Soldier', cost: 20, hp: 80, damage: 12, range: 1, speed: 1000, icon: '🪖' },
+            archer: { name: '🏹 Archer', cost: 25, hp: 50, damage: 10, range: 4, speed: 1200, icon: '🏹' },
+            hacker: { name: '💻 Hacker', cost: 35, hp: 40, damage: 8, range: 3, speed: 1100, icon: '💻' },
+            driver: { name: '🚗 Driver', cost: 40, hp: 70, damage: 18, range: 1, speed: 600, icon: '🚗' },
+            scout: { name: '🕵️ Scout', cost: 15, hp: 30, damage: 5, range: 2, speed: 700, icon: '🕵️' }
+        };
+
+        let gameMode = null;
+        let power = 100;
+        let selectedUnit = null;
+        let units = [];
+        let towers = {
+            player: [
+                { id: 'p1', x: 1, y: 2, hp: 100, maxHp: 100, team: 'player' },
+                { id: 'p2', x: 1, y: 6, hp: 100, maxHp: 100, team: 'player' },
+                { id: 'p3', x: 1, y: 10, hp: 100, maxHp: 100, team: 'player' }
+            ],
+            enemy: [
+                { id: 'e1', x: 10, y: 2, hp: 100, maxHp: 100, team: 'enemy' },
+                { id: 'e2', x: 10, y: 6, hp: 100, maxHp: 100, team: 'enemy' },
+                { id: 'e3', x: 10, y: 10, hp: 100, maxHp: 100, team: 'enemy' }
+            ]
+        };
+        let bridgeControl = { upper: null, lower: null };
+        let gameLoop = null;
+        let powerTimer = null;
+        let unitIdCounter = 0;
+
+        function isLake(x, y) {
+            return x >= 4 && x <= 7 && y >= 2 && y <= 10;
+        }
+
+        function isBridge(x, y) {
+            return (x === 5 && y === 3) || (x === 6 && y === 3) ||
+                   (x === 5 && y === 9) || (x === 6 && y === 9);
+        }
+
+        function getBridgeName(x, y) {
+            if ((x === 5 || x === 6) && y === 3) return 'upper';
+            if ((x === 5 || x === 6) && y === 9) return 'lower';
+            return null;
+        }
+
+        function startGame(mode) {
+            gameMode = mode;
+            document.getElementById('menuScreen').style.display = 'none';
+            document.getElementById('gameScreen').classList.add('active');
+            document.getElementById('gameMode').textContent = mode === 'ai' ? 'vs AI' : 'PvP';
+            
+            initializeGame();
+            renderUnitCards();
+            renderGrid();
+            
+            // Start power generation (every minute = 60000ms)
+            powerTimer = setInterval(() => {
+                let bonus = 10;
+                if (bridgeControl.upper === 'player') bonus += 5;
+                if (bridgeControl.lower === 'player') bonus += 5;
+                updatePower(bonus);
+            }, 60000);
+            
+            // Start game loop
+            gameLoop = setInterval(updateGame, 100);
+        }
+
+        function initializeGame() {
+            power = 100;
+            units = [];
+            unitIdCounter = 0;
+            updatePowerDisplay();
+        }
+
+        function renderUnitCards() {
+            const container = document.getElementById('unitCards');
+            container.innerHTML = '';
+            
+            Object.entries(unitTypes).forEach(([key, unit]) => {
+                const card = document.createElement('div');
+                card.className = 'unit-card' + (power < unit.cost ? ' disabled' : '');
+                card.onclick = () => selectUnit(key);
+                
+                card.innerHTML = `
+                    <div class="unit-header">
+                        <div class="unit-name">${unit.name}</div>
+                        <div class="unit-cost">${unit.cost}</div>
+                    </div>
+                    <div class="unit-stats">
+                        HP: ${unit.hp} | DMG: ${unit.damage} | RNG: ${unit.range}
+                    </div>
+                `;
+                
+                container.appendChild(card);
+            });
+        }
+
+        function selectUnit(unitKey) {
+            if (power < unitTypes[unitKey].cost) return;
+            selectedUnit = unitKey;
+            renderUnitCards();
+            
+            document.querySelectorAll('.unit-card').forEach((card, i) => {
+                if (Object.keys(unitTypes)[i] === unitKey) {
+                    card.classList.add('selected');
+                } else {
+                    card.classList.remove('selected');
+                }
+            });
+        }
+
+        function renderGrid() {
+            const grid = document.getElementById('gameGrid');
+            grid.innerHTML = '';
+            
+            for (let y = 0; y < 12; y++) {
+                for (let x = 0; x < 12; x++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.dataset.x = x;
+                    cell.dataset.y = y;
+                    
+                    if (isLake(x, y) && !isBridge(x, y)) {
+                        cell.classList.add('lake');
+                    } else if (isBridge(x, y)) {
+                        cell.classList.add('bridge');
+                        const bridge = getBridgeName(x, y);
+                        if (bridgeControl[bridge] === 'player') {
+                            cell.classList.add('player-controlled');
+                        } else if (bridgeControl[bridge] === 'enemy') {
+                            cell.classList.add('enemy-controlled');
+                        }
+                    }
+                    
+                    cell.onclick = () => handleCellClick(x, y);
+                    grid.appendChild(cell);
+                }
+            }
+            
+            renderEntities();
+        }
+
+        function renderEntities() {
+            // Clear existing entities
+            document.querySelectorAll('.tower, .unit').forEach(el => el.remove());
+            
+            // Render towers
+            [...towers.player, ...towers.enemy].forEach(tower => {
+                const cell = document.querySelector(`[data-x="${tower.x}"][data-y="${tower.y}"]`);
+                if (cell) {
+                    const towerEl = document.createElement('div');
+                    towerEl.className = `tower ${tower.team}`;
+                    towerEl.innerHTML = `
+                        🏰
+                        <div class="tower-hp">
+                            <div class="tower-hp-fill" style="width: ${(tower.hp / tower.maxHp) * 100}%"></div>
+                        </div>
+                    `;
+                    cell.appendChild(towerEl);
+                }
+            });
+            
+            // Render units
+            units.forEach(unit => {
+                const cell = document.querySelector(`[data-x="${unit.x}"][data-y="${unit.y}"]`);
+                if (cell) {
+                    const unitEl = document.createElement('div');
+                    unitEl.className = `unit ${unit.team}`;
+                    unitEl.innerHTML = `
+                        ${unitTypes[unit.type].icon}
+                        <div class="unit-hp">
+                            <div class="unit-hp-fill" style="width: ${(unit.hp / unit.maxHp) * 100}%"></div>
+                        </div>
+                    `;
+                    cell.appendChild(unitEl);
+                }
+            });
+        }
+
+        function handleCellClick(x, y) {
+            if (!selectedUnit) return;
+            
+            const tower = [...towers.player, ...towers.enemy].find(t => t.x === x && t.y === y);
+            if (!tower || tower.team !== 'player') return;
+            
+            spawnUnit(selectedUnit, x, y, 'player');
+        }
+
+        function spawnUnit(type, x, y, team) {
+            const unitType = unitTypes[type];
+            if (team === 'player' && power < unitType.cost) return;
+            
+            if (team === 'player') {
+                updatePower(-unitType.cost);
+            }
+            
+            units.push({
+                id: `unit_${unitIdCounter++}`,
+                type,
+                x,
+                y,
+                hp: unitType.hp,
+                maxHp: unitType.hp,
+                team,
+                lastMove: Date.now(),
+                lastAttack: Date.now()
+            });
+            
+            selectedUnit = null;
+            renderUnitCards();
+            renderEntities();
+        }
+
+        function updateGame() {
+            const now = Date.now();
+            
+            // Move and attack with units
+            units.forEach(unit => {
+                const unitType = unitTypes[unit.type];
+                
+                // Find target
+                const enemies = unit.team === 'player' ? 
+                    [...units.filter(u => u.team === 'enemy'), ...towers.enemy] :
+                    [...units.filter(u => u.team === 'player'), ...towers.player];
+                
+                let nearestEnemy = null;
+                let minDist = Infinity;
+                
+                enemies.forEach(enemy => {
+                    const dist = Math.abs(enemy.x - unit.x) + Math.abs(enemy.y - unit.y);
+                    if (dist < minDist) {
+                        minDist = dist;
+                        nearestEnemy = enemy;
+                    }
+                });
+                
+                if (nearestEnemy) {
+                    // Attack if in range
+                    if (minDist <= unitType.range && now - unit.lastAttack > 1000) {
+                        nearestEnemy.hp -= unitType.damage;
+                        unit.lastAttack = now;
+                        
+                        if (nearestEnemy.hp <= 0) {
+                            if (nearestEnemy.team) {
+                                // Remove unit
+                                units = units.filter(u => u.id !== nearestEnemy.id);
+                            } else {
+                                // Tower destroyed
+                                checkGameOver();
+                            }
+                        }
+                    }
+                    // Move towards enemy if not in range
+                    else if (minDist > unitType.range && now - unit.lastMove > unitType.speed) {
+                        moveTowards(unit, nearestEnemy.x, nearestEnemy.y);
+                        unit.lastMove = now;
+                    }
+                }
+            });
+            
+            // Update bridge control
+            updateBridgeControl();
+            
+            // AI logic
+            if (gameMode === 'ai' && Math.random() < 0.01) {
+                aiSpawnUnit();
+            }
+            
+            renderEntities();
+        }
+
+        function moveTowards(unit, targetX, targetY) {
+            const dx = Math.sign(targetX - unit.x);
+            const dy = Math.sign(targetY - unit.y);
+            
+            let newX = unit.x;
+            let newY = unit.y;
+            
+            if (Math.abs(targetX - unit.x) > Math.abs(targetY - unit.y)) {
+                newX += dx;
+            } else {
+                newY += dy;
+            }
+            
+            // Check if position is valid and not occupied
+            if (newX >= 0 && newX < 12 && newY >= 0 && newY < 12) {
+                if (!isLake(newX, newY) || isBridge(newX, newY)) {
+                    const occupied = units.some(u => u.x === newX && u.y === newY && u.id !== unit.id);
+                    const tower = [...towers.player, ...towers.enemy].some(t => t.x === newX && t.y === newY);
+                    
+                    if (!occupied && !tower) {
+                        unit.x = newX;
+                        unit.y = newY;
+                    }
+                }
+            }
+        }
+
+        function updateBridgeControl() {
+            ['upper', 'lower'].forEach(bridge => {
+                const bridgeY = bridge === 'upper' ? 3 : 9;
+                const bridgeCells = [[5, bridgeY], [6, bridgeY]];
+                
+                let playerCount = 0;
+                let enemyCount = 0;
+                
+                units.forEach(unit => {
+                    bridgeCells.forEach(([x, y]) => {
+                        if (unit.x === x && unit.y === y) {
+                            if (unit.team === 'player') playerCount++;
+                            else enemyCount++;
+                        }
+                    });
+                });
+                
+                let newControl = bridgeControl[bridge];
+                if (playerCount > enemyCount) newControl = 'player';
+                else if (enemyCount > playerCount) newControl = 'enemy';
+                
+                if (newControl !== bridgeControl[bridge]) {
+                    bridgeControl[bridge] = newControl;
+                    updateBridgeDisplay();
+                    renderGrid();
+                }
+            });
+        }
+
+        function updateBridgeDisplay() {
+            const upperEl = document.getElementById('upperBridge');
+            const lowerEl = document.getElementById('lowerBridge');
+            
+            upperEl.className = 'bridge-indicator bridge-' + (bridgeControl.upper || 'neutral');
+            upperEl.textContent = 'Upper: ' + (bridgeControl.upper ? bridgeControl.upper : 'None');
+            
+            lowerEl.className = 'bridge-indicator bridge-' + (bridgeControl.lower || 'neutral');
+            lowerEl.textContent = 'Lower: ' + (bridgeControl.lower ? bridgeControl.lower : 'None');
+        }
+
+        function aiSpawnUnit() {
+            const aliveTowers = towers.enemy.filter(t => t.hp > 0);
+            if (aliveTowers.length === 0) return;
+            
+            const tower = aliveTowers[Math.floor(Math.random() * aliveTowers.length)];
+            const unitKeys = Object.keys(unitTypes);
+            const randomUnit = unitKeys[Math.floor(Math.random() * unitKeys.length)];
+            
+            spawnUnit(randomUnit, tower.x, tower.y, 'enemy');
+        }
+
+        function updatePower(amount) {
+            power = Math.max(0, Math.min(200, power + amount));
+            updatePowerDisplay();
+            renderUnitCards();
+        }
+
+        function updatePowerDisplay() {
+            document.getElementById('powerAmount').textContent = power;
+            document.getElementById('powerFill').style.width = (power / 200 * 100) + '%';
+        }
+
+        function checkGameOver() {
+            const playerTowersAlive = towers.player.filter(t => t.hp > 0).length;
+            const enemyTowersAlive = towers.enemy.filter(t => t.hp > 0).length;
+            
+            if (playerTowersAlive === 0 || enemyTowersAlive === 0) {
+                clearInterval(gameLoop);
+                clearInterval(powerTimer);
+                
+                const winner = playerTowersAlive > 0 ? 'Player' : 'Enemy';
+                document.getElementById('gameScreen').classList.remove('active');
+                document.getElementById('gameOverScreen').style.display = 'block';
+                document.getElementById('winnerText').textContent = winner === 'Player' ? '🎉 Victory! 🎉' : '💀 Defeat 💀';
+                document.getElementById('winnerMessage').textContent = winner === 'Player' ? 
+                    'You destroyed all enemy towers!' : 'All your towers have been destroyed!';
+            }
+        }
+    </script>
+</body>
+</html>
